@@ -1,6 +1,6 @@
-use astrolab::config::Config;
-use astrolab::server;
-use astrolab::storage;
+use astroeyes::config::Config;
+use astroeyes::server;
+use astroeyes::storage;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -17,7 +17,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     storage::ensure_dir(config.image_path())?;
 
     // Start the cron scheduler
-    let _scheduler = astrolab::scheduler::start(&config).await?;
+    let _scheduler = astroeyes::scheduler::start(&config).await?;
 
     // Build and run the HTTP server
     let router = server::build_router();

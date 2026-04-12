@@ -145,3 +145,149 @@ pub fn enhance_directory(
 
     Ok(count)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::{DynamicImage, ImageBuffer, Rgba};
+    use std::path::Path;
+
+    fn create_test_image(width: u32, height: u32) -> DynamicImage {
+        let buf = ImageBuffer::from_fn(width, height, |x, y| {
+            Rgba([(x % 256) as u8, (y % 256) as u8, 128u8, 255u8])
+        });
+        DynamicImage::ImageRgba8(buf)
+    }
+
+    fn save_test_image(path: &Path, width: u32, height: u32) {
+        let img = create_test_image(width, height);
+        img.save(path).expect("failed to save test image");
+    }
+
+    #[test]
+    fn upscale_doubles_dimensions() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("test.png");
+        let output = dir.path().join("test_out.png");
+
+        save_test_image(&input, 16, 16);
+        upscale_image(&input, &output, 2).unwrap();
+
+        let result = image::open(&output).unwrap();
+        assert_eq!(result.dimensions(), (32, 32));
+    }
+
+    #[test]
+    fn upscale_3x_dimensions() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("test.png");
+        let output = dir.path().join("test_3x.png");
+
+        save_test_image(&input, 10, 20);
+        upscale_image(&input, &output, 3).unwrap();
+
+        let result = image::open(&output).unwrap();
+        assert_eq!(result.dimensions(), (30, 60));
+    }
+
+    #[test]
+    fn upscale_1x_preserves_dimensions() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("test.png");
+        let output = dir.path().join("test_1x.png");
+
+        save_test_image(&input, 24, 12);
+        upscale_image(&input, &output, 1).unwrap();
+
+        let result = image::open(&output).unwrap();
+        assert_eq!(result.dimensions(), (24, 12));
+    }
+
+    #[test]
+    fn upscale_output_file_exists() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("test.png");
+        let output = dir.path().join("out.png");
+
+        save_test_image(&input, 8, 8);
+        upscale_image(&input, &output, 2).unwrap();
+
+        assert!(output.exists());
+    }
+
+    #[test]
+    fn upscale_nonexistent_input_returns_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("missing.png");
+        let output = dir.path().join("out.png");
+
+        let result = upscale_image(&input, &output, 2);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn unsharp_mask_preserves_dimensions() {
+        let img = create_test_image(32, 32);
+        let sharpened = unsharp_mask(&img, 1.5, 0.8);
+        assert_eq!(sharpened.dimensions(), (32, 32));
+    }
+
+    #[test]
+    fn unsharp_mask_preserves_alpha() {
+        let buf = ImageBuffer::from_fn(4, 4, |_, _| Rgba([100u8, 150u8, 200u8, 42u8]));
+        let img = DynamicImage::ImageRgba8(buf);
+        let sharpened = unsharp_mask(&img, 1.0, 1.0);
+        let pixel = sharpened.to_rgba8().get_pixel(2, 2);
+        assert_eq!(pixel[3], 42);
+    }
+
+    #[test]
+    fn enhance_directory_processes_images() {
+        let input_dir = tempfile::tempdir().unwrap();
+        let output_dir = tempfile::tempdir().unwrap();
+
+        save_test_image(&input_dir.path().join("a.png"), 8, 8);
+        save_test_image(&input_dir.path().join("b.png"), 8, 8);
+
+        let count = enhance_directory(input_dir.path(), output_dir.path(), 2).unwrap();
+        assert_eq!(count, 2);
+        assert!(output_dir.path().join("a_enhanced.png").exists());
+        assert!(output_dir.path().join("b_enhanced.png").exists());
+    }
+
+    #[test]
+    fn enhance_directory_skips_already_enhanced() {
+        let input_dir = tempfile::tempdir().unwrap();
+        let output_dir = tempfile::tempdir().unwrap();
+
+        save_test_image(&input_dir.path().join("a.png"), 8, 8);
+        save_test_image(&input_dir.path().join("a_enhanced.png"), 8, 8);
+
+        let count = enhance_directory(input_dir.path(), output_dir.path(), 2).unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn enhance_directory_skips_existing_output() {
+        let input_dir = tempfile::tempdir().unwrap();
+        let output_dir = tempfile::tempdir().unwrap();
+
+        save_test_image(&input_dir.path().join("a.png"), 8, 8);
+        save_test_image(&output_dir.path().join("a_enhanced.png"), 8, 8);
+
+        let count = enhance_directory(input_dir.path(), output_dir.path(), 2).unwrap();
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn enhance_directory_ignores_non_image_files() {
+        let input_dir = tempfile::tempdir().unwrap();
+        let output_dir = tempfile::tempdir().unwrap();
+
+        std::fs::write(input_dir.path().join("notes.txt"), "hello").unwrap();
+        save_test_image(&input_dir.path().join("img.png"), 8, 8);
+
+        let count = enhance_directory(input_dir.path(), output_dir.path(), 2).unwrap();
+        assert_eq!(count, 1);
+    }
+}

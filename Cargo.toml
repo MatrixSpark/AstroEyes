@@ -1,5 +1,8 @@
+[workspace]
+members = ["sdk"]
+
 [package]
-name = "astrolab"
+name = "astroeyes"
 version = "0.0.3"
 edition = "2021"
 description = "Extracts astronomical images from UK observatories"
@@ -22,5 +25,20 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [[example]]
-name = "enhance_sample"
-path = "samples/enhance_sample.rs"
+name = "enhance_orion_sample"
+path = "samples/enhance_orion_sample.rs"
+
+[[example]]
+name = "start"
+path = "samples/start.rs"
+
+[[example]]
+name = "enhance_galaxy_sample"
+path = "samples/enhance_galaxy_sample.rs"
+
+[[example]]
+name = "enhance_pillars_sample"
+path = "samples/enhance_pillars_sample.rs"
+
+[dev-dependencies]
+tempfile = "3"

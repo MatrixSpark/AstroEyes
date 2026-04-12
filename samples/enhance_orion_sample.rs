@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use astrolab::enhancements::upscale_image;
+use astroeyes::enhancements::upscale_image;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let input = Path::new("./images/orion_nebula.jpg");
