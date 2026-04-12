@@ -78,20 +78,28 @@ All settings are read from environment variables:
 
 ```
 src/
-  main.rs              # Entry point — starts server + scheduler
-  config.rs            # Environment-based configuration
-  server.rs            # Axum HTTP server
-  scheduler.rs         # Cron job for image extraction + enhancement
-  storage.rs           # Image persistence
-  observatory/         # Observatory scrapers
-    jodrell.rs         # Jodrell Bank extractor
-  enhancements/        # Image processing pipeline
-    upscaler.rs        # Lanczos3 upscale + unsharp mask
+  main.rs
+  config.rs
+  server.rs
+  scheduler.rs
+  storage.rs
+  observatory/
+    jodrell.rs
+  enhancements/
+    upscaler.rs
+sdk/
+  src/
+    lib.rs
+    builder.rs
+    enhancement.rs
+    extraction.rs
+    error.rs
 tools/
-  wiener_deblur.py     # Wiener deconvolution (Python)
+  wiener_deblur.py
 samples/
-  enhance_sample.rs    # Upscale a single image
-images/                # Downloaded astronomical images
+  enhance_sample.rs
+images/
+enhanced_images/
 ```
 
 ## Requirements
