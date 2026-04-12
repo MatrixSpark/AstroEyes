@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AstroEyes — Image Enhancement Viewer</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #161b22, #1a1f2e);
+      border-bottom: 1px solid #30363d;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      background: linear-gradient(90deg, #58a6ff, #bc8cff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header span {
+      font-size: 0.85rem;
+      color: #8b949e;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .upload-zone {
+      border: 2px dashed #30363d;
+      border-radius: 12px;
+      padding: 2.5rem;
+      text-align: center;
+      transition: border-color 0.2s, background 0.2s;
+      cursor: pointer;
+      margin-bottom: 2rem;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: #58a6ff;
+      background: rgba(88, 166, 255, 0.04);
+    }
+
+    .upload-zone input { display: none; }
+
+    .upload-zone p {
+      color: #8b949e;
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .upload-zone .icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-zone .btn {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.5rem 1.5rem;
+      border: 1px solid #58a6ff;
+      border-radius: 6px;
+      color: #58a6ff;
+      font-size: 0.85rem;
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .upload-zone .btn:hover {
+      background: rgba(88, 166, 255, 0.1);
+    }
+
+    .pair-grid {
+      display: grid;
+      gap: 2rem;
+    }
+
+    .pair-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .pair-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pair-header h3 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .pair-header .remove-btn {
+      background: none;
+      border: none;
+      color: #f85149;
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+
+    .pair-header .remove-btn:hover {
+      background: rgba(248, 81, 73, 0.1);
+    }
+
+    .compare-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .compare-side {
+      position: relative;
+      min-height: 200px;
+    }
+
+    .compare-side + .compare-side {
+      border-left: 1px solid #30363d;
+    }
+
+    .compare-side .label {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      z-index: 2;
+    }
+
+    .compare-side .label.before {
+      background: rgba(139, 148, 158, 0.2);
+      color: #8b949e;
+    }
+
+    .compare-side .label.after {
+      background: rgba(63, 185, 80, 0.15);
+      color: #3fb950;
+    }
+
+    .compare-side img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .compare-side .placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 250px;
+      color: #484f58;
+      font-size: 0.85rem;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .compare-side .placeholder .add-enhanced {
+      margin-top: 0.5rem;
+      padding: 0.35rem 1rem;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      background: transparent;
+      color: #8b949e;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .compare-side .placeholder .add-enhanced:hover {
+      border-color: #58a6ff;
+      color: #58a6ff;
+    }
+
+    .compare-side .placeholder input { display: none; }
+
+    .info-bar {
+      padding: 0.75rem 1.25rem;
+      border-top: 1px solid #30363d;
+      display: flex;
+      gap: 1.5rem;
+      font-size: 0.8rem;
+      color: #8b949e;
+    }
+
+    .info-bar span strong {
+      color: #e6edf3;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: #484f58;
+    }
+
+    .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state p { font-size: 0.95rem; }
+
+    .slider-mode .compare-area {
+      grid-template-columns: 1fr;
+      position: relative;
+    }
+
+    .view-toggle {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .view-toggle button {
+      padding: 0.3rem 0.75rem;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      background: transparent;
+      color: #8b949e;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .view-toggle button.active {
+      border-color: #58a6ff;
+      color: #58a6ff;
+      background: rgba(88, 166, 255, 0.08);
+    }
+
+    .slider-wrapper {
+      position: relative;
+      overflow: hidden;
+      cursor: ew-resize;
+      user-select: none;
+    }
+
+    .slider-wrapper img {
+      width: 100%;
+      display: block;
+    }
+
+    .slider-wrapper .after-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .slider-wrapper .after-layer img {
+      min-width: 100%;
+      width: 100%;
+      display: block;
+    }
+
+    .slider-wrapper .divider {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      width: 3px;
+      background: #58a6ff;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .slider-wrapper .divider::after {
+      content: '⟷';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #58a6ff;
+      color: #0d1117;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <h1>🔭 AstroEyes</h1>
+    <span>Image Enhancement Viewer</span>
+  </header>
+
+  <div class="container">
+    <!-- Upload zone -->
+    <div
+      class="upload-zone"
+      :class="{ dragover }"
+      @dragover.prevent="dragover = true"
+      @dragleave="dragover = false"
+      @drop.prevent="onDrop"
+      @click="$refs.fileInput.click()"
+    >
+      <div class="icon">📂</div>
+      <strong>Drop original images here or click to browse</strong>
+      <p>Supports JPG, JPEG, PNG, WebP — select multiple files at once</p>
+      <button class="btn" @click.stop="$refs.fileInput.click()">Choose Files</button>
+      <input
+        ref="fileInput"
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp"
+        multiple
+        @change="onFileSelect"
+      />
+    </div>
+
+    <!-- View toggle -->
+    <div v-if="pairs.length" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+      <span style="font-size:0.9rem; color:#8b949e;">
+        {{ pairs.length }} image{{ pairs.length > 1 ? 's' : '' }} loaded
+      </span>
+      <div class="view-toggle">
+        <button :class="{ active: viewMode === 'side' }" @click="viewMode = 'side'">Side by Side</button>
+        <button :class="{ active: viewMode === 'slider' }" @click="viewMode = 'slider'">Slider</button>
+      </div>
+    </div>
+
+    <!-- Image pairs -->
+    <div class="pair-grid">
+      <div
+        v-for="(pair, idx) in pairs"
+        :key="pair.id"
+        class="pair-card"
+        :class="{ 'slider-mode': viewMode === 'slider' }"
+      >
+        <div class="pair-header">
+          <h3>{{ pair.name }}</h3>
+          <button class="remove-btn" @click="removePair(idx)">✕ Remove</button>
+        </div>
+
+        <!-- Side-by-side mode -->
+        <div v-if="viewMode === 'side'" class="compare-area">
+          <div class="compare-side">
+            <span class="label before">Original</span>
+            <img :src="pair.originalUrl" :alt="pair.name + ' — original'" />
+          </div>
+          <div class="compare-side">
+            <span class="label after">Enhanced</span>
+            <template v-if="pair.enhancedUrl">
+              <img :src="pair.enhancedUrl" :alt="pair.name + ' — enhanced'" />
+            </template>
+            <div v-else class="placeholder">
+              <span>No enhanced version</span>
+              <button class="add-enhanced" @click="$refs['enhInput' + idx][0].click()">
+                + Add enhanced
+              </button>
+              <input
+                :ref="'enhInput' + idx"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp"
+                @change="onEnhancedSelect($event, idx)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Slider mode -->
+        <div v-if="viewMode === 'slider'" class="compare-area">
+          <template v-if="pair.enhancedUrl">
+            <div
+              class="slider-wrapper"
+              @mousedown="startSlide($event, idx)"
+              @mousemove="onSlide($event, idx)"
+              @mouseup="stopSlide"
+              @mouseleave="stopSlide"
+              @touchstart.prevent="startSlide($event, idx)"
+              @touchmove.prevent="onSlide($event, idx)"
+              @touchend="stopSlide"
+            >
+              <img :src="pair.originalUrl" :alt="pair.name + ' — original'" />
+              <div class="after-layer" :style="{ width: (pair.sliderPos || 50) + '%' }">
+                <img :src="pair.enhancedUrl" :alt="pair.name + ' — enhanced'" />
+              </div>
+              <div class="divider" :style="{ left: (pair.sliderPos || 50) + '%' }"></div>
+              <span class="label before" style="right:0.75rem; left:auto;">Original</span>
+              <span class="label after">Enhanced</span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="compare-side">
+              <span class="label before">Original</span>
+              <img :src="pair.originalUrl" :alt="pair.name" />
+            </div>
+          </template>
+        </div>
+
+        <!-- Info bar -->
+        <div class="info-bar">
+          <span>Original: <strong>{{ pair.originalSize }}</strong></span>
+          <span v-if="pair.enhancedSize">Enhanced: <strong>{{ pair.enhancedSize }}</strong></span>
+          <span>Type: <strong>{{ pair.type }}</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div v-if="!pairs.length" class="empty-state">
+      <div class="icon">🌌</div>
+      <p>Select original images to compare with their enhanced versions</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref } = Vue;
+
+createApp({
+  setup() {
+    const pairs = ref([]);
+    const dragover = ref(false);
+    const viewMode = ref('side');
+    const sliding = ref(null);
+    let idCounter = 0;
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function fileToUrl(file) {
+      return URL.createObjectURL(file);
+    }
+
+    function addOriginals(files) {
+      for (const file of files) {
+        pairs.value.push({
+          id: ++idCounter,
+          name: file.name.replace(/\.[^.]+$/, ''),
+          type: file.type || 'image/' + file.name.split('.').pop(),
+          originalUrl: fileToUrl(file),
+          originalSize: formatSize(file.size),
+          enhancedUrl: null,
+          enhancedSize: null,
+          sliderPos: 50,
+        });
+      }
+    }
+
+    function onFileSelect(e) {
+      if (e.target.files.length) {
+        addOriginals(e.target.files);
+        e.target.value = '';
+      }
+    }
+
+    function onDrop(e) {
+      dragover.value = false;
+      const files = [...e.dataTransfer.files].filter(f =>
+        /\.(jpe?g|png|webp)$/i.test(f.name)
+      );
+      if (files.length) addOriginals(files);
+    }
+
+    function onEnhancedSelect(e, idx) {
+      const file = e.target.files[0];
+      if (!file) return;
+      pairs.value[idx].enhancedUrl = fileToUrl(file);
+      pairs.value[idx].enhancedSize = formatSize(file.size);
+      e.target.value = '';
+    }
+
+    function removePair(idx) {
+      const pair = pairs.value[idx];
+      if (pair.originalUrl) URL.revokeObjectURL(pair.originalUrl);
+      if (pair.enhancedUrl) URL.revokeObjectURL(pair.enhancedUrl);
+      pairs.value.splice(idx, 1);
+    }
+
+    function getX(e, el) {
+      const rect = el.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      return Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    }
+
+    function startSlide(e, idx) {
+      sliding.value = idx;
+      const wrapper = e.currentTarget;
+      pairs.value[idx].sliderPos = getX(e, wrapper);
+    }
+
+    function onSlide(e, idx) {
+      if (sliding.value !== idx) return;
+      const wrapper = e.currentTarget;
+      pairs.value[idx].sliderPos = getX(e, wrapper);
+    }
+
+    function stopSlide() {
+      sliding.value = null;
+    }
+
+    return {
+      pairs,
+      dragover,
+      viewMode,
+      onFileSelect,
+      onDrop,
+      onEnhancedSelect,
+      removePair,
+      startSlide,
+      onSlide,
+      stopSlide,
+    };
+  },
+}).mount('#app');
+</script>
+
+</body>
+</html>
