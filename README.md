@@ -14,6 +14,8 @@ Extracts astronomical images from UK Jodrell observatories, then enhances them w
 
 - 🌐 **Observatory scraping** — automated cron-based extraction of images from UK observatories (Jodrell Bank and more)
 - 🔍 **Lanczos3 upscaling + unsharp mask** — 2× resolution enhancement using the Rust `image` crate
+- 🌌 **Galaxy enhancement** — adaptive contrast (CLAHE-style) + asinh stretch for galaxy images
+- 🏔️ **Morphological sharpening** — median-filter unsharp mask that preserves hard edges in structured nebulae
 - **Wiener deconvolution** — Python-based atmospheric blur removal via `scipy`
 - **HTTP server** — health-check endpoint with CORS support (axum)
 - **Configurable scheduler** — cron expressions, per-observatory toggles, optional auto-enhance after fetch
@@ -37,10 +39,35 @@ The server starts on port `3000` by default and the scheduler fetches images eve
 2× Lanczos3 upscale with unsharp mask sharpening:
 
 ```bash
-cargo run --example enhance_sample
+cargo run --example enhance_orion_sample
 ```
 
 This reads `images/orion_nebula.jpg` and writes the enhanced result to `enhanced_images/orion_nebula_enhanced.jpg`.
+
+### Galaxy enhancement (Rust)
+
+Adaptive contrast + asinh stretch for galaxy images:
+
+```bash
+cargo run --example enhance_galaxy_sample
+```
+
+Reads `images/ngc2275_galaxy.jpg` and writes to `enhanced_images/ngc2275_galaxy_enhanced.jpg`.
+
+### Morphological sharpening (Rust)
+
+Median-filter unsharp mask — preserves hard edges (dust columns, pillar boundaries) while sharpening fine detail:
+
+```bash
+cargo run --example enhance_pillars_sample
+```
+
+Reads `images/pillars_of_creation_2015.jpg` and writes to `enhanced_images/pillars_of_creation_enhanced.jpg`.
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `radius` | `3` | Median window half-size (7×7) — larger = smoother base |
+| `amount` | `1.2` | Sharpening strength — 0 = none, 2+ = aggressive |
 
 ### Atmospheric deblur (Python)
 
@@ -77,29 +104,16 @@ All settings are read from environment variables:
 ## Project structure
 
 ```
-src/
-  main.rs
-  config.rs
-  server.rs
-  scheduler.rs
-  storage.rs
-  observatory/
-    jodrell.rs
-  enhancements/
-    upscaler.rs
-sdk/
-  src/
-    lib.rs
-    builder.rs
-    enhancement.rs
-    extraction.rs
-    error.rs
+samples/
+  enhance_orion_sample.rs
+  enhance_galaxy_sample.rs
+  enhance_pillars_sample.rs
+  start.rs
+tests/
+  enhance_sample_check.rs
+  enhance_galaxy_sample_check.rs
 tools/
   wiener_deblur.py
-samples/
-  enhance_sample.rs
-images/
-enhanced_images/
 ```
 
 ## Requirements
