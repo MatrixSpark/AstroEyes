@@ -1,0 +1,26 @@
+[package]
+name = "astrolab"
+version = "0.0.3"
+edition = "2021"
+description = "Extracts astronomical images from UK observatories"
+
+[dependencies]
+async-trait = "0.1"
+axum = { version = "0.8.6", features = ["multipart"] }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+image = "0.25"
+
+reqwest = { version = "0.13.0", features = ["stream", "multipart"] }
+scraper = "0.24.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tokio-cron-scheduler = "0.14"
+tower-http = { version = "0.6.1", features = ["cors"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[[example]]
+name = "enhance_sample"
+path = "samples/enhance_sample.rs"
