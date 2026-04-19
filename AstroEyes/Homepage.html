@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AstroEyes — Image Enhancement Viewer</title>
+  <title>AstroEyes</title>
+  <link rel="icon" href="/favicon.ico">
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -13,15 +14,17 @@
       background: #0d1117;
       color: #e6edf3;
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
     header {
       background: linear-gradient(135deg, #161b22, #1a1f2e);
       border-bottom: 1px solid #30363d;
-      padding: 1.25rem 2rem;
+      padding: 0.75rem 1.5rem;
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 1.5rem;
     }
 
     header h1 {
@@ -35,6 +38,71 @@
     header span {
       font-size: 0.85rem;
       color: #8b949e;
+    }
+
+    .tab-strip {
+      display: flex;
+      gap: 0.25rem;
+      margin-left: 1rem;
+    }
+
+    .tab-btn {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: transparent;
+      color: #8b949e;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      background: rgba(88, 166, 255, 0.06);
+      color: #c9d1d9;
+    }
+
+    .tab-btn.active {
+      background: #0d1117;
+      border-color: #30363d;
+      color: #58a6ff;
+      font-weight: 600;
+    }
+
+    .tab-panels {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tab-panel {
+      width: 100%;
+      height: 100%;
+    }
+
+    div.tab-panel {
+      display: none;
+      overflow-y: auto;
+    }
+
+    div.tab-panel.active {
+      display: block;
+    }
+
+    iframe.tab-panel {
+      border: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    iframe.tab-panel.active {
+      visibility: visible;
+      pointer-events: auto;
     }
 
     .container {
@@ -308,11 +376,18 @@
 </head>
 <body>
 
+<header>
+  <h1>🔭 AstroEyes</h1>
+  <div class="tab-strip">
+    <button class="tab-btn active" onclick="switchTab('enhancement',this)">Image Enhancement</button>
+    <button class="tab-btn" onclick="switchTab('cband',this)">C-Band Design</button>
+    <button class="tab-btn" onclick="switchTab('vhdl',this)">VHDL Waveforms</button>
+    <button class="tab-btn" onclick="switchTab('adc',this)">ADC12DJ3200</button>
+  </div>
+</header>
+<div class="tab-panels">
+<div id="panel-enhancement" class="tab-panel active">
 <div id="app">
-  <header>
-    <h1>🔭 AstroEyes</h1>
-    <span>Image Enhancement Viewer</span>
-  </header>
 
   <div class="container">
     <!-- Upload zone -->
@@ -433,6 +508,20 @@
     </div>
   </div>
 </div>
+</div>
+<iframe id="panel-cband" class="tab-panel" src="/tab/cband"></iframe>
+<iframe id="panel-vhdl" class="tab-panel" src="/tab/vhdl"></iframe>
+<iframe id="panel-adc" class="tab-panel" src="/tab/adc"></iframe>
+</div>
+
+<script>
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('panel-' + name).classList.add('active');
+}
+</script>
 
 <script>
 const { createApp, ref } = Vue;

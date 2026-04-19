@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ADC12DJ3200</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:#fff;color:#222;min-height:100vh}
+    .header{background:#fff;border-bottom:1px solid #d0d7de;padding:1rem 2rem}
+    .header h2{font-size:1.1rem;color:#0969da;margin-bottom:0.3rem}
+    .header p{font-size:0.8rem;color:#656d76}
+    .chip{display:inline-block;background:#1a7f37;color:#fff;font-size:0.7rem;padding:2px 8px;border-radius:10px;margin-left:0.5rem;vertical-align:middle}
+    .content{padding:1.5rem 2rem;max-width:1400px;margin:0 auto}
+    .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem}
+    .info-card{background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:0.8rem 1rem}
+    .info-card .label{font-size:0.7rem;color:#656d76;text-transform:uppercase;letter-spacing:0.05em}
+    .info-card .value{font-size:1rem;color:#1f2328;font-weight:600;margin-top:0.2rem}
+    .info-card .unit{font-weight:400;color:#656d76;font-size:0.85rem}
+    .section{background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;margin-bottom:1.5rem;overflow:hidden;padding:1rem}
+    .section h3{font-size:0.9rem;color:#1f2328;margin-bottom:0.75rem}
+    .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+    @media(max-width:900px){.chart-grid{grid-template-columns:1fr}}
+    canvas{background:#fff;border:1px solid #d0d7de;border-radius:4px}
+    .smith-wrap{display:flex;justify-content:center;margin:1rem 0}
+    .file-input{margin:1rem 0}
+    .file-input input{background:#f6f8fa;border:1px solid #d0d7de;color:#1f2328;padding:4px 12px;border-radius:4px;font-size:0.8rem}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h2>ADC12DJ3200 <span class="chip">6.4 GSPS</span></h2>
+    <p>TI ADC12DJ3200 RF-sampling ADC</p>
+  </div>
+
+  <div class="content">
+    <div class="file-input">
+      <input type="file" @change="loadFile" accept="application/json">
+    </div>
+
+    <!-- Info cards -->
+    <div v-if="loaded" class="info-grid">
+      <div class="info-card"><div class="label">Device</div><div class="value">{{meta.device}}</div></div>
+      <div class="info-card"><div class="label">Mode</div><div class="value">{{meta.mode}}</div></div>
+      <div class="info-card"><div class="label">Band</div><div class="value">{{meta.band}}</div></div>
+    </div>
+
+    <div v-if="loaded">
+      <!-- Smith Chart -->
+      <div class="section">
+        <h3>Smith Chart — S11 &amp; S22</h3>
+        <div class="smith-wrap">
+          <canvas id="smithChart" width="500" height="500"></canvas>
+        </div>
+      </div>
+
+      <!-- S-parameter charts -->
+      <div class="section">
+        <h3>S-Parameters</h3>
+        <div class="chart-grid">
+          <canvas id="s21Chart"></canvas>
+          <canvas id="s11Chart"></canvas>
+          <canvas id="s22Chart"></canvas>
+          <canvas id="s12Chart"></canvas>
+        </div>
+      </div>
+
+      <!-- System performance -->
+      <div class="section">
+        <h3>System Cascade Performance</h3>
+        <div class="chart-grid">
+          <canvas id="gainChart"></canvas>
+          <canvas id="nfChart"></canvas>
+          <canvas id="snrChart"></canvas>
+          <canvas id="sfdrChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Stage breakdown -->
+      <div class="section">
+        <h3>Stage Breakdown</h3>
+        <div class="chart-grid">
+          <canvas id="lnaChart"></canvas>
+          <canvas id="bpfChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+createApp({
+  data() {
+    return {
+      loaded: false,
+      meta: {},
+      d: null,
+      charts: [],
+    };
+  },
+  mounted() {
+    fetch('/data/adc_sparams.json')
+      .then(r => r.json())
+      .then(data => this.applyData(data))
+      .catch(() => {});
+  },
+  methods: {
+    loadFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => this.applyData(JSON.parse(ev.target.result));
+      reader.readAsText(file);
+    },
+    applyData(data) {
+      this.d = data;
+      this.meta = {
+        device: data.device || '',
+        mode: data.mode || '',
+        band: data.band || '',
+        signal_chain: data.signal_chain || '',
+      };
+      this.loaded = true;
+      this.$nextTick(() => this.renderAll());
+    },
+    destroyCharts() {
+      this.charts.forEach(c => c.destroy());
+      this.charts = [];
+    },
+    makeChart(id, label, yData, color, yLabel, logScale) {
+      const ctx = document.getElementById(id);
+      if (!ctx) return;
+      const c = new Chart(ctx.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: this.d.frequency_GHz,
+          datasets: [{ label, data: yData, borderColor: color, borderWidth: 1.5, pointRadius: 0, fill: false }],
+        },
+        options: {
+          responsive: true,
+          plugins: { title: { display: true, text: label, color: '#1f2328' }, legend: { display: false } },
+          scales: {
+            x: { title: { display: true, text: 'Frequency (GHz)', color: '#656d76' }, ticks: { color: '#656d76' }, grid: { color: '#d0d7de' } },
+            y: { type: logScale ? 'logarithmic' : 'linear', title: { display: true, text: yLabel, color: '#656d76' }, ticks: { color: '#656d76' }, grid: { color: '#d0d7de' } },
+          },
+        },
+      });
+      this.charts.push(c);
+    },
+    renderAll() {
+      this.destroyCharts();
+      const d = this.d;
+      // S-parameters
+      this.makeChart('s21Chart', 'S21', d.S21_dB, '#58a6ff', 'dB', false);
+      this.makeChart('s11Chart', 'S11 (Input Return Loss)', d.S11_dB, '#f85149', 'dB', false);
+      this.makeChart('s22Chart', 'S22', d.S22_dB, '#3fb950', 'dB', false);
+      this.makeChart('s12Chart', 'S12 (Reverse Isolation)', d.S12_dB, '#d2a8ff', 'dB', false);
+      // System cascade
+      this.makeChart('gainChart', 'Total Gain', d.total_gain_dB, '#58a6ff', 'dB', false);
+      this.makeChart('nfChart', 'System Noise Figure', d.system_NF_dB, '#f0883e', 'dB', false);
+      this.makeChart('snrChart', 'ADC SNR', d.adc_SNR_dBFS, '#79c0ff', 'dBFS', false);
+      this.makeChart('sfdrChart', 'ADC SFDR', d.adc_SFDR_dBc, '#56d364', 'dBc', false);
+      // Stage breakdown
+      this.makeChart('lnaChart', 'LNA Gain', d.lna_gain_dB, '#58a6ff', 'dB', false);
+      this.makeChart('bpfChart', 'BPF Response', d.bpf_response_dB, '#f85149', 'dB', false);
+      // Smith chart
+      this.drawSmithChart();
+    },
+    drawSmithChart() {
+      const canvas = document.getElementById('smithChart');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const cx = w / 2, cy = h / 2;
+      const R = Math.min(cx, cy) - 20;
+      ctx.clearRect(0, 0, w, h);
+      function toCanvas(re, im) { return { x: cx + re * R, y: cy - im * R }; }
+
+      // Constant resistance circles
+      ctx.strokeStyle = '#ccc'; ctx.lineWidth = 0.7;
+      for (const r of [0, 0.2, 0.5, 1, 2, 5]) {
+        const centerX = r / (r + 1), radius = 1 / (r + 1);
+        ctx.beginPath();
+        for (let t = 0; t <= 360; t++) {
+          const a = t * Math.PI / 180;
+          const gRe = centerX + radius * Math.cos(a), gIm = radius * Math.sin(a);
+          if (gRe * gRe + gIm * gIm > 1.001) continue;
+          const p = toCanvas(gRe, gIm);
+          t === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+      // Constant reactance arcs
+      for (const x of [0.2, 0.5, 1, 2, 5]) {
+        for (const sign of [1, -1]) {
+          const cIm = sign / x, arcR = 1 / x;
+          ctx.beginPath(); let started = false;
+          for (let t = 0; t <= 360; t++) {
+            const a = t * Math.PI / 180;
+            const gRe = 1 + arcR * Math.cos(a), gIm = cIm + arcR * Math.sin(a);
+            if (gRe * gRe + gIm * gIm > 1.001) { started = false; continue; }
+            const p = toCanvas(gRe, gIm);
+            !started ? (ctx.moveTo(p.x, p.y), started = true) : ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+      }
+      // Real axis & unit circle
+      ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+      ctx.strokeStyle = '#999'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
+
+      // S11 trace
+      const s11 = this.d.S11_smith;
+      ctx.strokeStyle = '#f85149'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i < s11.re.length; i++) {
+        const p = toCanvas(s11.re[i], s11.im[i]);
+        i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      // S22 trace
+      const s22 = this.d.S22_smith;
+      ctx.strokeStyle = '#3fb950'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i < s22.re.length; i++) {
+        const p = toCanvas(s22.re[i], s22.im[i]);
+        i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      // ADC S11 trace
+      if (this.d.adc_S11_smith) {
+        const as11 = this.d.adc_S11_smith;
+        ctx.strokeStyle = '#d2a8ff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath();
+        for (let i = 0; i < as11.re.length; i++) {
+          const p = toCanvas(as11.re[i], as11.im[i]);
+          i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      // Legend
+      ctx.font = '13px sans-serif';
+      ctx.fillStyle = '#d1242f'; ctx.fillText('● S11 (Rx input)', 10, 20);
+      ctx.fillStyle = '#1a7f37'; ctx.fillText('● S22 (Rx output)', 10, 38);
+      ctx.fillStyle = '#8250df'; ctx.fillText('◌ ADC S11', 10, 56);
+    },
+  },
+}).mount('#app');
+</script>
+</body>
+</html>

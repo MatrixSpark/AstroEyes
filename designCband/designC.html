@@ -15,8 +15,6 @@
       <h2 style="text-align:center">Matching Performance of Rx</h2>
       <canvas id="smithChart" width="600" height="600" style="display:block;margin:0 auto;border:1px solid #ccc;"></canvas>
       <canvas id="s21Chart"></canvas>
-      <canvas id="s11Chart"></canvas>
-      <canvas id="s22Chart"></canvas>
     </div>
   </div>
   <script>
@@ -27,13 +25,9 @@
           loaded: false,
           freq: [],
           S21_dB: [],
-          S11_dB: [],
-          S22_dB: [],
           S11_smith: { re: [], im: [] },
           S22_smith: { re: [], im: [] },
           s21Chart: null,
-          s11Chart: null,
-          s22Chart: null,
           smithChart: null,
         };
       },
@@ -47,8 +41,6 @@
         applyData(data) {
           this.freq = data.frequency_GHz;
           this.S21_dB = data.S21_dB;
-          this.S11_dB = data.S11_dB;
-          this.S22_dB = data.S22_dB;
           this.S11_smith = data.S11_smith;
           this.S22_smith = data.S22_smith;
           this.loaded = true;
@@ -67,15 +59,13 @@
         },
         renderCharts() {
           if (this.s21Chart) this.s21Chart.destroy();
-          if (this.s11Chart) this.s11Chart.destroy();
-          if (this.s22Chart) this.s22Chart.destroy();
           if (this.smithChart) this.smithChart.destroy();
           this.s21Chart = new Chart(document.getElementById('s21Chart').getContext('2d'), {
             type: 'line',
             data: {
               labels: this.freq,
               datasets: [{
-                label: 'S21 (Gain) [dB]',
+                label: 'Gain [dB]',
                 data: this.S21_dB,
                 borderColor: 'blue',
                 fill: false,
@@ -83,41 +73,7 @@
             },
             options: {
               responsive: true,
-              plugins: { title: { display: true, text: 'S21 (Gain) vs Frequency' } },
-              scales: { x: { title: { display: true, text: 'Frequency (GHz)' } }, y: { type: 'logarithmic', title: { display: true, text: 'dB' } } }
-            }
-          });
-          this.s11Chart = new Chart(document.getElementById('s11Chart').getContext('2d'), {
-            type: 'line',
-            data: {
-              labels: this.freq,
-              datasets: [{
-                label: 'S11 (Input RL) [dB]',
-                data: this.S11_dB,
-                borderColor: 'red',
-                fill: false,
-              }],
-            },
-            options: {
-              responsive: true,
-              plugins: { title: { display: true, text: 'S11 (Input RL) vs Frequency' } },
-              scales: { x: { title: { display: true, text: 'Frequency (GHz)' } }, y: { type: 'logarithmic', title: { display: true, text: 'dB' } } }
-            }
-          });
-          this.s22Chart = new Chart(document.getElementById('s22Chart').getContext('2d'), {
-            type: 'line',
-            data: {
-              labels: this.freq,
-              datasets: [{
-                label: 'S22 (Output RL) [dB]',
-                data: this.S22_dB,
-                borderColor: 'green',
-                fill: false,
-              }],
-            },
-            options: {
-              responsive: true,
-              plugins: { title: { display: true, text: 'S22 (Output RL) vs Frequency' } },
+              plugins: { title: { display: true, text: 'Gain vs Frequency' } },
               scales: { x: { title: { display: true, text: 'Frequency (GHz)' } }, y: { type: 'logarithmic', title: { display: true, text: 'dB' } } }
             }
           });

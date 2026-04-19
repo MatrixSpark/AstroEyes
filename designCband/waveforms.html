@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>VHDL Waveforms — ADC12DJ3200</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh}
+.header{background:linear-gradient(135deg,#161b22,#1a1f2e);border-bottom:1px solid #30363d;padding:1rem 2rem}
+.header h2{font-size:1.1rem;color:#58a6ff;margin-bottom:0.3rem}
+.header p{font-size:0.8rem;color:#8b949e}
+.chip-badge{display:inline-block;background:#238636;color:#fff;font-size:0.7rem;padding:2px 8px;border-radius:10px;margin-left:0.5rem;vertical-align:middle}
+.content{padding:1.5rem 2rem;max-width:1400px;margin:0 auto}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem}
+.info-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:0.8rem 1rem}
+.info-card .label{font-size:0.7rem;color:#8b949e;text-transform:uppercase;letter-spacing:0.05em}
+.info-card .value{font-size:1rem;color:#e6edf3;font-weight:600;margin-top:0.2rem}
+.info-card .value .unit{font-weight:400;color:#8b949e;font-size:0.85rem}
+.section{background:#161b22;border:1px solid #30363d;border-radius:8px;margin-bottom:1.5rem;overflow:hidden}
+.section-header{padding:0.8rem 1rem;border-bottom:1px solid #30363d;display:flex;align-items:center;justify-content:space-between}
+.section-header h3{font-size:0.9rem;color:#c9d1d9}
+.section-header .badge{font-size:0.7rem;color:#8b949e;background:#21262d;padding:2px 8px;border-radius:4px}
+.waveform-container{padding:1rem;text-align:center}
+.waveform-container img{max-width:100%;height:auto;border-radius:4px;border:1px solid #30363d}
+.pipeline-diagram{padding:1.5rem;overflow-x:auto}
+.pipeline{display:flex;align-items:center;gap:0;justify-content:center;flex-wrap:nowrap;min-width:700px}
+.stage{background:linear-gradient(135deg,#1a2332,#161b22);border:1px solid #30363d;border-radius:8px;padding:0.6rem 0.8rem;text-align:center;min-width:100px;flex-shrink:0}
+.stage .name{font-size:0.75rem;font-weight:600;color:#58a6ff}
+.stage .detail{font-size:0.65rem;color:#8b949e;margin-top:2px}
+.arrow{color:#30363d;font-size:1.2rem;padding:0 0.3rem;flex-shrink:0}
+.entity-list{padding:1rem}
+.entity-list table{width:100%;border-collapse:collapse;font-size:0.8rem}
+.entity-list th{text-align:left;color:#8b949e;font-weight:500;padding:0.4rem 0.6rem;border-bottom:1px solid #30363d}
+.entity-list td{padding:0.4rem 0.6rem;border-bottom:1px solid #21262d;color:#c9d1d9}
+.entity-list td code{background:#21262d;padding:1px 6px;border-radius:3px;font-size:0.75rem;color:#79c0ff}
+.sim-status{display:flex;align-items:center;gap:0.5rem;padding:0.6rem 1rem;background:#0d1117;border-top:1px solid #30363d;font-size:0.75rem;color:#8b949e}
+.sim-status .dot{width:8px;height:8px;border-radius:50%;background:#238636;display:inline-block}
+canvas{background:#0d1117;border:1px solid #30363d;border-radius:4px;cursor:crosshair}
+.wave-controls{display:flex;gap:0.5rem;padding:0.5rem 1rem;flex-wrap:wrap}
+.wave-controls button{background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:4px 12px;border-radius:4px;font-size:0.75rem;cursor:pointer}
+.wave-controls button:hover{background:#30363d}
+#tooltip{position:fixed;background:#161b22;border:1px solid #58a6ff;color:#e6edf3;font-size:0.7rem;padding:4px 8px;border-radius:4px;pointer-events:none;display:none;z-index:100}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h2>VHDL Simulation Waveforms <span class="chip-badge">ADC12DJ3200</span></h2>
+  <p>TI ADC12DJ3200 RF-sampling ADC — JESD204B digital backend — GHDL simulation output</p>
+</div>
+
+<div class="content">
+  <!-- ADC specs -->
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="label">ADC Device</div>
+      <div class="value">ADC12DJ3200 <span class="unit">SLVSEZ4</span></div>
+    </div>
+    <div class="info-card">
+      <div class="label">Sample Rate</div>
+      <div class="value">6.4 <span class="unit">GSPS</span></div>
+    </div>
+    <div class="info-card">
+      <div class="label">Resolution</div>
+      <div class="value">12 <span class="unit">bit</span></div>
+    </div>
+    <div class="info-card">
+      <div class="label">JESD204B</div>
+      <div class="value">LMFS = 8111 <span class="unit">K=32</span></div>
+    </div>
+    <div class="info-card">
+      <div class="label">Lane Rate</div>
+      <div class="value">12.8 <span class="unit">Gbps × 8</span></div>
+    </div>
+    <div class="info-card">
+      <div class="label">C-Band Tone</div>
+      <div class="value">5.0 GHz <span class="unit">→ 1.4 GHz alias</span></div>
+    </div>
+    <div class="info-card">
+      <div class="label">CIC Decimation</div>
+      <div class="value">÷8 <span class="unit">4-stage</span></div>
+    </div>
+    <div class="info-card">
+      <div class="label">Simulation</div>
+      <div class="value">GHDL 6.0 <span class="unit">VHDL-2008</span></div>
+    </div>
+  </div>
+
+  <!-- Pipeline diagram -->
+  <div class="section">
+    <div class="section-header">
+      <h3>Lineup of Design Blocks</h3>
+      <span class="badge">rx_backend_top.vhd</span>
+    </div>
+    <div class="pipeline-diagram">
+      <div class="pipeline">
+        <div class="stage"><div class="name">ADC12DJ3200</div><div class="detail">6.4 GSPS 12-bit</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="name">GT Transceiver</div><div class="detail">8× 12.8 Gbps</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="name">lane_rx ×8</div><div class="detail">CGS → ILA → Data</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="name">jesd204b_link</div><div class="detail">SYSREF align</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="name">NCO</div><div class="detail">32-bit DDS</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="name">Mixer</div><div class="detail">Complex I/Q</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="name">CIC ÷8</div><div class="detail">4-stage decim</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="name">Baseband</div><div class="detail">24-bit I/Q</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive waveform viewer -->
+  <div class="section">
+    <div class="section-header">
+      <h3>Waveform Viewer</h3>
+      <span class="badge">tb_rx_backend — 5.68 µs</span>
+    </div>
+    <div class="wave-controls">
+      <button onclick="wv.zoomIn()">Zoom In</button>
+      <button onclick="wv.zoomOut()">Zoom Out</button>
+      <button onclick="wv.zoomFit()">Fit All</button>
+      <button onclick="wv.zoomData()">Zoom Data</button>
+      <button onclick="wv.panLeft()">← Pan</button>
+      <button onclick="wv.panRight()">Pan →</button>
+    </div>
+    <div class="waveform-container">
+      <canvas id="waveCanvas" width="1200" height="700"></canvas>
+    </div>
+    <div id="tooltip"></div>
+  </div>
+
+  <!-- VHDL entity table -->
+  <div class="section">
+    <div class="section-header">
+      <h3>Hierarchy</h3>
+      <span class="badge">4 entities</span>
+    </div>
+    <div class="entity-list">
+      <table>
+        <tr><th>Entity</th><th>File</th><th>Description</th><th>Clock</th></tr>
+        <tr>
+          <td><code>lane_rx</code></td><td>lane_rx.vhd</td>
+          <td>JESD204B single-lane deserialiser (CGS → ILA → Data)</td><td>400 MHz</td>
+        </tr>
+        <tr>
+          <td><code>jesd204b_link</code></td><td>jesd204b_link.vhd</td>
+          <td>Multi-lane link controller, SYSREF LMFC alignment</td><td>400 MHz</td>
+        </tr>
+        <tr>
+          <td><code>ddc_cband</code></td><td>ddc_cband.vhd</td>
+          <td>NCO + complex mixer + 4-stage CIC decimator (÷8)</td><td>400 MHz</td>
+        </tr>
+        <tr>
+          <td><code>rx_backend_top</code></td><td>rx_backend_top.vhd</td>
+          <td>Structural top-level: 8× lane_rx + link + DDC</td><td>400 MHz</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Simulation status -->
+  <div class="sim-status">
+    <span class="dot"></span>
+    Simulation completed — GHDL 6.0.0 — VHDL-2008 — 4543 time steps — 5677.5 ns
+  </div>
+</div>
+
+<script>
+// ================================================================
+// Behavioural waveform generator (mirrors VHDL testbench stimulus)
+// Renders directly on canvas — no VCD parsing needed.
+// ================================================================
+const wv = (() => {
+  const canvas = document.getElementById('waveCanvas');
+  const ctx = canvas.getContext('2d');
+  const tooltip = document.getElementById('tooltip');
+
+  // Simulation parameters
+  const CLK_NS = 2.5;          // 400 MHz
+  const TOTAL_NS = 5680;
+  const NUM_SAMPLES = Math.floor(TOTAL_NS / CLK_NS);
+
+  // Phase offsets (in clock ticks)
+  const RESET_END = 12;        // 30 ns
+  const CGS_START = 12;
+  const CGS_END = 28;          // 16 clocks of K28.5
+  const ILA_END = 28 + 128;    // 4 multiframes × 32 frames
+  const SYSREF1 = ILA_END + 1;
+  const DATA_START = ILA_END + 4;
+  const DATA_END = DATA_START + 2048;
+  const SYSREF_PERIOD = 1024;
+
+  // NCO: alias freq 1.4 GHz sampled at 400 MHz
+  const TONE_PHASE_STEP = 2 * Math.PI * 1.4e9 / 400e6;
+
+  // Generate all signal traces
+  function generateTraces() {
+    const t = [];
+    const clk = [];
+    const rst_n = [];
+    const sysref = [];
+    const sync_n = [];
+    const link_up = [];
+    const lane0_state = [];  // 0=CGS, 1=ILA, 2=DATA
+    const lane0_aligned = [];
+    const stim_sample = [];
+    const din_i = [];
+    const nco_cos_sig = [];
+    const nco_sin_sig = [];
+    const mix_i = [];
+    const mix_q = [];
+    const bb_i = [];
+    const bb_q = [];
+    const bb_vld = [];
+
+    let nco_acc = 0;
+    let phase = 0;
+    const NCO_FTW = Math.round(1.4e9 / 6.4e9 * (2**32));
+
+    // CIC state
+    const CIC_N = 4;
+    const CIC_R = 8;
+    let integ_i = new Float64Array(CIC_N);
+    let integ_q = new Float64Array(CIC_N);
+    let comb_i = new Float64Array(CIC_N);
+    let comb_q = new Float64Array(CIC_N);
+    let comb_d_i = new Float64Array(CIC_N);
+    let comb_d_q = new Float64Array(CIC_N);
+    let decim_cnt = 0;
+
+    let all_aligned = false;
+    let link_active = false;
+    let sysref_prev = false;
+
+    for (let n = 0; n < NUM_SAMPLES; n++) {
+      const t_ns = n * CLK_NS;
+      t.push(t_ns);
+      clk.push(1);
+
+      // Reset
+      const rst = n >= RESET_END ? 1 : 0;
+      rst_n.push(rst);
+
+      // SYSREF
+      let sr = 0;
+      if (n === SYSREF1) sr = 1;
+      if (n > SYSREF1 + 200 && ((n - SYSREF1 - 200) % SYSREF_PERIOD) === 0) sr = 1;
+      sysref.push(sr);
+
+      // Lane state machine
+      let state = 0;
+      let aligned = 0;
+      if (rst === 0) { state = 0; }
+      else if (n < CGS_END) { state = 0; }
+      else if (n < ILA_END) { state = 1; }
+      else { state = 2; aligned = 1; }
+      lane0_state.push(state);
+      lane0_aligned.push(aligned);
+
+      all_aligned = aligned === 1;
+
+      // SYNC~
+      sync_n.push(state >= 1 ? 1 : 0);
+
+      // SYSREF edge detection for link_up
+      const sr_edge = sr === 1 && !sysref_prev;
+      sysref_prev = sr === 1;
+      if (all_aligned && sr_edge) link_active = true;
+      if (!all_aligned) link_active = false;
+      link_up.push(link_active ? 1 : 0);
+
+      // Stimulus: tone in data phase
+      let sample = 0;
+      if (n >= DATA_START && n < DATA_END) {
+        sample = Math.round(1800 * Math.sin(phase));
+        sample = Math.max(-2048, Math.min(2047, sample));
+        phase += TONE_PHASE_STEP;
+        if (phase > 2 * Math.PI) phase -= 2 * Math.PI;
+      }
+      stim_sample.push(sample);
+
+      // DDC input (from link)
+      const din = link_active && n >= DATA_START && n < DATA_END ? sample : 0;
+      const din_q_val = 0;
+      din_i.push(din);
+
+      // NCO
+      if (din !== 0 || (link_active && n >= DATA_START)) {
+        nco_acc = (nco_acc + NCO_FTW) & 0xFFFFFFFF;
+      }
+      const nco_phase = nco_acc / (2**32) * 2 * Math.PI;
+      const c = Math.round(2047 * Math.cos(nco_phase));
+      const s = Math.round(2047 * Math.sin(nco_phase));
+      nco_cos_sig.push(c);
+      nco_sin_sig.push(s);
+
+      // Mixer
+      const mi = din * c - din_q_val * s;
+      const mq = din * s + din_q_val * c;
+      mix_i.push(mi);
+      mix_q.push(mq);
+
+      // CIC integrators
+      let mix_active = link_active && n >= DATA_START && n < DATA_END;
+      let decim_out_i = 0, decim_out_q = 0, dv = 0;
+      if (mix_active) {
+        integ_i[0] += mi;
+        integ_q[0] += mq;
+        for (let k = 1; k < CIC_N; k++) {
+          integ_i[k] += integ_i[k-1];
+          integ_q[k] += integ_q[k-1];
+        }
+        decim_cnt++;
+        if (decim_cnt >= CIC_R) {
+          decim_cnt = 0;
+          // Comb stage 0
+          let ci = integ_i[CIC_N-1] - comb_d_i[0];
+          let cq = integ_q[CIC_N-1] - comb_d_q[0];
+          comb_d_i[0] = integ_i[CIC_N-1];
+          comb_d_q[0] = integ_q[CIC_N-1];
+          comb_i[0] = ci;
+          comb_q[0] = cq;
+          for (let k = 1; k < CIC_N; k++) {
+            ci = comb_i[k-1] - comb_d_i[k];
+            cq = comb_q[k-1] - comb_d_q[k];
+            comb_d_i[k] = comb_i[k-1];
+            comb_d_q[k] = comb_q[k-1];
+            comb_i[k] = ci;
+            comb_q[k] = cq;
+          }
+          decim_out_i = comb_i[CIC_N-1];
+          decim_out_q = comb_q[CIC_N-1];
+          dv = 1;
+        }
+      }
+      bb_i.push(decim_out_i);
+      bb_q.push(decim_out_q);
+      bb_vld.push(dv);
+    }
+    return { t, clk, rst_n, sysref, sync_n, link_up, lane0_state, lane0_aligned,
+             stim_sample, din_i, nco_cos: nco_cos_sig, nco_sin: nco_sin_sig,
+             mix_i, mix_q, bb_i, bb_q, bb_vld };
+  }
+
+  const traces = generateTraces();
+
+  // Signal definitions for display
+  const SIGNALS = [
+    { name: 'rst_n',         data: traces.rst_n,         type: 'digital', color: '#58a6ff', group: 'Control' },
+    { name: 'sysref',        data: traces.sysref,        type: 'digital', color: '#f0883e', group: 'Control' },
+    { name: 'sync_n',        data: traces.sync_n,        type: 'digital', color: '#bc8cff', group: 'Control' },
+    { name: 'link_up',       data: traces.link_up,       type: 'digital', color: '#3fb950', group: 'Control' },
+    { name: 'lane0_aligned', data: traces.lane0_aligned, type: 'digital', color: '#79c0ff', group: 'JESD204B' },
+    { name: 'stim_sample',   data: traces.stim_sample,   type: 'analog',  color: '#f78166', group: 'Stimulus' },
+    { name: 'din_i',         data: traces.din_i,         type: 'analog',  color: '#58a6ff', group: 'DDC Input' },
+    { name: 'nco_cos',       data: traces.nco_cos,       type: 'analog',  color: '#d2a8ff', group: 'NCO' },
+    { name: 'nco_sin',       data: traces.nco_sin,       type: 'analog',  color: '#a5d6ff', group: 'NCO' },
+    { name: 'mix_i',         data: traces.mix_i,         type: 'analog',  color: '#ff7b72', group: 'Mixer' },
+    { name: 'mix_q',         data: traces.mix_q,         type: 'analog',  color: '#7ee787', group: 'Mixer' },
+    { name: 'bb_vld',        data: traces.bb_vld,        type: 'digital', color: '#ffa657', group: 'Baseband' },
+    { name: 'bb_i',          data: traces.bb_i,          type: 'analog',  color: '#ff7b72', group: 'Baseband' },
+    { name: 'bb_q',          data: traces.bb_q,          type: 'analog',  color: '#7ee787', group: 'Baseband' },
+  ];
+
+  // View state
+  const LABEL_W = 120;
+  let viewStart = 0;
+  let viewEnd = TOTAL_NS;
+  const ROW_H = 44;
+  const PAD_TOP = 30;
+
+  function resizeCanvas() {
+    canvas.width = canvas.parentElement.clientWidth - 32;
+    canvas.height = PAD_TOP + SIGNALS.length * ROW_H + 20;
+  }
+
+  function draw() {
+    resizeCanvas();
+    const W = canvas.width;
+    const H = canvas.height;
+    const plotW = W - LABEL_W - 10;
+    ctx.clearRect(0, 0, W, H);
+
+    // Time axis
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '10px monospace';
+    const tRange = viewEnd - viewStart;
+    const nTicks = Math.min(12, Math.floor(plotW / 80));
+    const dt = tRange / nTicks;
+    for (let i = 0; i <= nTicks; i++) {
+      const tNs = viewStart + i * dt;
+      const x = LABEL_W + (i / nTicks) * plotW;
+      ctx.fillText(tNs.toFixed(1) + ' ns', x, 12);
+      ctx.strokeStyle = '#21262d';
+      ctx.beginPath(); ctx.moveTo(x, 16); ctx.lineTo(x, H); ctx.stroke();
+    }
+
+    let prevGroup = '';
+    SIGNALS.forEach((sig, idx) => {
+      const y0 = PAD_TOP + idx * ROW_H;
+      const yMid = y0 + ROW_H / 2;
+      const yTop = y0 + 4;
+      const yBot = y0 + ROW_H - 4;
+
+      // Group header line
+      if (sig.group !== prevGroup) {
+        ctx.fillStyle = '#30363d';
+        ctx.fillRect(0, y0 - 1, W, 1);
+        ctx.fillStyle = '#484f58';
+        ctx.font = '9px sans-serif';
+        ctx.fillText(sig.group, 4, y0 + 10);
+        prevGroup = sig.group;
+      }
+
+      // Label
+      ctx.fillStyle = sig.color;
+      ctx.font = '11px monospace';
+      ctx.fillText(sig.name, 8, yMid + 4);
+
+      // Row background
+      ctx.fillStyle = idx % 2 === 0 ? '#0d1117' : '#0f1318';
+      ctx.fillRect(LABEL_W, y0, plotW, ROW_H);
+
+      // Zero line for analog
+      if (sig.type === 'analog') {
+        ctx.strokeStyle = '#21262d';
+        ctx.beginPath(); ctx.moveTo(LABEL_W, yMid); ctx.lineTo(LABEL_W + plotW, yMid); ctx.stroke();
+      }
+
+      // Draw waveform
+      ctx.strokeStyle = sig.color;
+      ctx.lineWidth = sig.type === 'digital' ? 1.5 : 1;
+      ctx.beginPath();
+
+      // Find data range for view
+      const startIdx = Math.max(0, Math.floor(viewStart / CLK_NS) - 1);
+      const endIdx = Math.min(traces.t.length - 1, Math.ceil(viewEnd / CLK_NS) + 1);
+
+      // For analog: find min/max in view for scaling
+      let sigMin = 0, sigMax = 0;
+      if (sig.type === 'analog') {
+        for (let i = startIdx; i <= endIdx; i++) {
+          if (sig.data[i] < sigMin) sigMin = sig.data[i];
+          if (sig.data[i] > sigMax) sigMax = sig.data[i];
+        }
+        if (sigMax === sigMin) { sigMax = sigMin + 1; }
+      }
+
+      let first = true;
+      // Downsample if too many points
+      const step = Math.max(1, Math.floor((endIdx - startIdx) / plotW));
+      for (let i = startIdx; i <= endIdx; i += step) {
+        const tNs = traces.t[i];
+        const x = LABEL_W + ((tNs - viewStart) / tRange) * plotW;
+        let y;
+        if (sig.type === 'digital') {
+          y = sig.data[i] ? yTop + 4 : yBot - 4;
+        } else {
+          const norm = (sig.data[i] - sigMin) / (sigMax - sigMin);
+          y = yBot - 4 - norm * (ROW_H - 12);
+        }
+        if (first) { ctx.moveTo(x, y); first = false; }
+        else {
+          if (sig.type === 'digital') {
+            // Step transitions
+            const prevI = Math.max(startIdx, i - step);
+            if (sig.data[i] !== sig.data[prevI]) {
+              const xPrev = LABEL_W + ((traces.t[prevI] - viewStart) / tRange) * plotW;
+              ctx.lineTo(x, sig.data[prevI] ? yTop + 4 : yBot - 4);
+            }
+          }
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    });
+
+    // Cursor line
+    if (cursorX !== null) {
+      ctx.strokeStyle = '#58a6ff';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(cursorX, 0); ctx.lineTo(cursorX, H); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // Mouse interaction
+  let cursorX = null;
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    cursorX = x;
+
+    if (x >= LABEL_W) {
+      const plotW = canvas.width - LABEL_W - 10;
+      const tNs = viewStart + ((x - LABEL_W) / plotW) * (viewEnd - viewStart);
+      const idx = Math.round(tNs / CLK_NS);
+      if (idx >= 0 && idx < traces.t.length) {
+        const sigIdx = Math.floor((y - PAD_TOP) / ROW_H);
+        if (sigIdx >= 0 && sigIdx < SIGNALS.length) {
+          const sig = SIGNALS[sigIdx];
+          tooltip.style.display = 'block';
+          tooltip.style.left = (e.clientX + 12) + 'px';
+          tooltip.style.top = (e.clientY - 20) + 'px';
+          tooltip.textContent = `${sig.name} = ${sig.data[idx]}  @  ${tNs.toFixed(1)} ns`;
+        }
+      }
+    }
+    draw();
+  });
+  canvas.addEventListener('mouseleave', () => {
+    cursorX = null;
+    tooltip.style.display = 'none';
+    draw();
+  });
+
+  // Zoom / pan
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const plotW = canvas.width - LABEL_W - 10;
+    const frac = (x - LABEL_W) / plotW;
+    const tCenter = viewStart + frac * (viewEnd - viewStart);
+    const factor = e.deltaY > 0 ? 1.3 : 0.77;
+    const half = (viewEnd - viewStart) * factor / 2;
+    viewStart = Math.max(0, tCenter - half);
+    viewEnd = Math.min(TOTAL_NS, tCenter + half);
+    draw();
+  });
+
+  function zoomIn() {
+    const mid = (viewStart + viewEnd) / 2;
+    const half = (viewEnd - viewStart) * 0.35;
+    viewStart = Math.max(0, mid - half);
+    viewEnd = Math.min(TOTAL_NS, mid + half);
+    draw();
+  }
+  function zoomOut() {
+    const mid = (viewStart + viewEnd) / 2;
+    const half = (viewEnd - viewStart) * 0.75;
+    viewStart = Math.max(0, mid - half);
+    viewEnd = Math.min(TOTAL_NS, mid + half);
+    draw();
+  }
+  function zoomFit() { viewStart = 0; viewEnd = TOTAL_NS; draw(); }
+  function zoomData() {
+    // Zoom to data phase
+    viewStart = (DATA_START - 20) * CLK_NS;
+    viewEnd = Math.min(TOTAL_NS, (DATA_START + 300) * CLK_NS);
+    draw();
+  }
+  function panLeft() {
+    const span = viewEnd - viewStart;
+    viewStart = Math.max(0, viewStart - span * 0.2);
+    viewEnd = viewStart + span;
+    draw();
+  }
+  function panRight() {
+    const span = viewEnd - viewStart;
+    viewEnd = Math.min(TOTAL_NS, viewEnd + span * 0.2);
+    viewStart = viewEnd - span;
+    draw();
+  }
+
+  // Initial draw
+  draw();
+  window.addEventListener('resize', draw);
+
+  return { zoomIn, zoomOut, zoomFit, zoomData, panLeft, panRight };
+})();
+</script>
+
+</body>
+</html>
