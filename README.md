@@ -10,6 +10,9 @@ Extracts astronomical images from UK Jodrell observatories, then enhances them w
 
 ![Orion Nebula](images/orion_nebula.jpg)
 
+![VHDL Waveforms](assets/README_wf1.png)
+*GHDL simulation of the ADC12DJ3200 Rx digital backend — JESD204B lane sync, NCO/mixer downconversion and CIC decimation waveforms.*
+
 ## ✨ Features
 
 - 🌐 **Observatory scraping** — automated cron-based extraction of images from UK observatories (Jodrell Bank and more)
