@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1a1f2e"/>
+      <stop offset="100%" stop-color="#0d1117"/>
+    </radialGradient>
+    <radialGradient id="lens" cx="40%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#bc8cff"/>
+      <stop offset="60%" stop-color="#58a6ff"/>
+      <stop offset="100%" stop-color="#1a1f2e"/>
+    </radialGradient>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="64" cy="64" r="62" fill="url(#bg)" stroke="#30363d" stroke-width="2"/>
+  <!-- Stars -->
+  <circle cx="20" cy="25" r="1.5" fill="#e6edf3" opacity="0.8"/>
+  <circle cx="105" cy="20" r="1" fill="#e6edf3" opacity="0.6"/>
+  <circle cx="95" cy="95" r="1.2" fill="#e6edf3" opacity="0.7"/>
+  <circle cx="30" cy="100" r="1" fill="#e6edf3" opacity="0.5"/>
+  <circle cx="50" cy="15" r="0.8" fill="#e6edf3" opacity="0.4"/>
+  <circle cx="110" cy="55" r="1" fill="#e6edf3" opacity="0.6"/>
+  <!-- Telescope body -->
+  <g transform="translate(64,68) rotate(-35)">
+    <!-- Main tube -->
+    <rect x="-8" y="-35" width="16" height="50" rx="3" fill="#484f58" stroke="#58a6ff" stroke-width="1"/>
+    <!-- Lens ring -->
+    <ellipse cx="0" cy="-35" rx="12" ry="5" fill="url(#lens)" stroke="#bc8cff" stroke-width="1.5"/>
+    <!-- Eyepiece -->
+    <rect x="-4" y="15" width="8" height="12" rx="2" fill="#30363d" stroke="#58a6ff" stroke-width="0.8"/>
+  </g>
+  <!-- Tripod legs -->
+  <line x1="64" y1="85" x2="42" y2="115" stroke="#484f58" stroke-width="3" stroke-linecap="round"/>
+  <line x1="64" y1="85" x2="86" y2="115" stroke="#484f58" stroke-width="3" stroke-linecap="round"/>
+  <line x1="64" y1="85" x2="64" y2="118" stroke="#484f58" stroke-width="3" stroke-linecap="round"/>
+  <!-- Eye highlight on lens -->
+  <ellipse cx="52" cy="42" rx="6" ry="4" fill="none" stroke="#58a6ff" stroke-width="1.5" opacity="0.6" transform="rotate(-35 52 42)"/>
+</svg>

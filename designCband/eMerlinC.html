@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Performance of InP HEMT at 4.5 to 5.5GHz</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body style="background:#fff;color:#222;">
+  <div id="app">
+    <h1>Performance of InP HEMT at 4.5 to 5.5GHz</h1>
+    <input type="file" @change="loadFile" accept="application/json">
+    <div v-if="loaded">
+      <h2 style="text-align:center">Matching Performance of Rx</h2>
+      <canvas id="smithChart" width="600" height="600" style="display:block;margin:0 auto;border:1px solid #ccc;"></canvas>
+      <canvas id="s21Chart"></canvas>
+      <canvas id="s11Chart"></canvas>
+      <canvas id="s22Chart"></canvas>
+    </div>
+  </div>
+  <script>
+    const { createApp } = Vue;
+    createApp({
+      data() {
+        return {
+          loaded: false,
+          freq: [],
+          S21_dB: [],
+          S11_dB: [],
+          S22_dB: [],
+          S11_smith: { re: [], im: [] },
+          S22_smith: { re: [], im: [] },
+          s21Chart: null,
+          s11Chart: null,
+          s22Chart: null,
+          smithChart: null,
+        };
+      },
+      mounted() {
+        fetch('/data/sparams.json')
+          .then(r => r.json())
+          .then(data => this.applyData(data))
+          .catch(() => {});
+      },
+      methods: {
+        applyData(data) {
+          this.freq = data.frequency_GHz;
+          this.S21_dB = data.S21_dB;
+          this.S11_dB = data.S11_dB;
+          this.S22_dB = data.S22_dB;
+          this.S11_smith = data.S11_smith;
+          this.S22_smith = data.S22_smith;
+          this.loaded = true;
+          this.$nextTick(() => {
+            this.renderCharts();
+          });
+        },
+        loadFile(event) {
+          const file = event.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            this.applyData(JSON.parse(e.target.result));
+          };
+          reader.readAsText(file);
+        },
+        renderCharts() {
+          if (this.s21Chart) this.s21Chart.destroy();
+          if (this.s11Chart) this.s11Chart.destroy();
+          if (this.s22Chart) this.s22Chart.destroy();
+          if (this.smithChart) this.smithChart.destroy();
+          this.s21Chart = new Chart(document.getElementById('s21Chart').getContext('2d'), {
+            type: 'line',
+            data: {
+              labels: this.freq,
+              datasets: [{
+                label: 'S21 (Gain) [dB]',
+                data: this.S21_dB,
+                borderColor: 'blue',
+                fill: false,
+              }],
+            },
+            options: {
+              responsive: true,
+              plugins: { title: { display: true, text: 'S21 (Gain) vs Frequency' } },
+              scales: { x: { title: { display: true, text: 'Frequency (GHz)' } }, y: { type: 'logarithmic', title: { display: true, text: 'dB' } } }
+            }
+          });
+          this.s11Chart = new Chart(document.getElementById('s11Chart').getContext('2d'), {
+            type: 'line',
+            data: {
+              labels: this.freq,
+              datasets: [{
+                label: 'S11 (Input RL) [dB]',
+                data: this.S11_dB,
+                borderColor: 'red',
+                fill: false,
+              }],
+            },
+            options: {
+              responsive: true,
+              plugins: { title: { display: true, text: 'S11 (Input RL) vs Frequency' } },
+              scales: { x: { title: { display: true, text: 'Frequency (GHz)' } }, y: { type: 'logarithmic', title: { display: true, text: 'dB' } } }
+            }
+          });
+          this.s22Chart = new Chart(document.getElementById('s22Chart').getContext('2d'), {
+            type: 'line',
+            data: {
+              labels: this.freq,
+              datasets: [{
+                label: 'S22 (Output RL) [dB]',
+                data: this.S22_dB,
+                borderColor: 'green',
+                fill: false,
+              }],
+            },
+            options: {
+              responsive: true,
+              plugins: { title: { display: true, text: 'S22 (Output RL) vs Frequency' } },
+              scales: { x: { title: { display: true, text: 'Frequency (GHz)' } }, y: { type: 'logarithmic', title: { display: true, text: 'dB' } } }
+            }
+          });
+          // Smith chart drawn on raw canvas with proper RF grid
+          this.drawSmithChart();
+        },
+        drawSmithChart() {
+          const canvas = document.getElementById('smithChart');
+          const ctx = canvas.getContext('2d');
+          const w = canvas.width;
+          const h = canvas.height;
+          const cx = w / 2;
+          const cy = h / 2;
+          const R = Math.min(cx, cy) - 20; // radius of the unit circle
+
+          ctx.clearRect(0, 0, w, h);
+
+          // Helper: map Gamma (complex reflection coeff) to canvas coords
+          function toCanvas(re, im) {
+            return { x: cx + re * R, y: cy - im * R };
+          }
+
+          // Draw constant resistance circles: r = 0, 0.2, 0.5, 1, 2, 5
+          const rValues = [0, 0.2, 0.5, 1, 2, 5];
+          ctx.strokeStyle = '#bbb';
+          ctx.lineWidth = 0.7;
+          for (const r of rValues) {
+            // Center: (r/(r+1), 0), radius: 1/(r+1) in Gamma plane
+            const centerX = r / (r + 1);
+            const radius = 1 / (r + 1);
+            ctx.beginPath();
+            // Draw full circle, clipped to unit circle
+            for (let t = 0; t <= 360; t++) {
+              const angle = t * Math.PI / 180;
+              const gRe = centerX + radius * Math.cos(angle);
+              const gIm = radius * Math.sin(angle);
+              if (gRe * gRe + gIm * gIm > 1.001) continue;
+              const p = toCanvas(gRe, gIm);
+              if (t === 0) ctx.moveTo(p.x, p.y);
+              else ctx.lineTo(p.x, p.y);
+            }
+            ctx.stroke();
+          }
+
+          // Draw constant reactance arcs: x = ±0.2, ±0.5, ±1, ±2, ±5
+          const xValues = [0.2, 0.5, 1, 2, 5];
+          for (const x of xValues) {
+            for (const sign of [1, -1]) {
+              // Center: (1, 1/x) for positive, (1, -1/x) for negative
+              const centerGRe = 1;
+              const centerGIm = sign / x;
+              const arcR = 1 / x;
+              ctx.beginPath();
+              let started = false;
+              for (let t = 0; t <= 360; t++) {
+                const angle = t * Math.PI / 180;
+                const gRe = centerGRe + arcR * Math.cos(angle);
+                const gIm = centerGIm + arcR * Math.sin(angle);
+                if (gRe * gRe + gIm * gIm > 1.001) { started = false; continue; }
+                const p = toCanvas(gRe, gIm);
+                if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+                else ctx.lineTo(p.x, p.y);
+              }
+              ctx.stroke();
+            }
+          }
+
+          // Draw horizontal center line (real axis)
+          ctx.strokeStyle = '#bbb';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(cx - R, cy);
+          ctx.lineTo(cx + R, cy);
+          ctx.stroke();
+
+          // Draw outer unit circle
+          ctx.strokeStyle = '#333';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+          ctx.stroke();
+
+          // Plot S11 trace
+          ctx.strokeStyle = 'purple';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < this.S11_smith.re.length; i++) {
+            const p = toCanvas(this.S11_smith.re[i], this.S11_smith.im[i]);
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+          // Mark start & end
+          const s11Start = toCanvas(this.S11_smith.re[0], this.S11_smith.im[0]);
+          const s11End = toCanvas(this.S11_smith.re[this.S11_smith.re.length-1], this.S11_smith.im[this.S11_smith.im.length-1]);
+          ctx.fillStyle = 'purple';
+          ctx.beginPath(); ctx.arc(s11Start.x, s11Start.y, 5, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(s11End.x, s11End.y, 5, 0, 2*Math.PI); ctx.fill();
+
+          // Plot S22 trace
+          ctx.strokeStyle = 'orange';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < this.S22_smith.re.length; i++) {
+            const p = toCanvas(this.S22_smith.re[i], this.S22_smith.im[i]);
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+          const s22Start = toCanvas(this.S22_smith.re[0], this.S22_smith.im[0]);
+          const s22End = toCanvas(this.S22_smith.re[this.S22_smith.re.length-1], this.S22_smith.im[this.S22_smith.im.length-1]);
+          ctx.fillStyle = 'orange';
+          ctx.beginPath(); ctx.arc(s22Start.x, s22Start.y, 5, 0, 2*Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(s22End.x, s22End.y, 5, 0, 2*Math.PI); ctx.fill();
+
+          // Legend
+          ctx.font = '14px sans-serif';
+          ctx.fillStyle = 'purple';
+          ctx.fillText('● S11', 10, 20);
+          ctx.fillStyle = 'orange';
+          ctx.fillText('● S22', 10, 40);
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

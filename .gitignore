@@ -1,0 +1,7 @@
+target/
+images/
+.env
+.venv/
+grafana-data/
+prometheus-data/
+*.pdb

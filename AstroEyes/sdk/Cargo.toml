@@ -1,0 +1,12 @@
+[package]
+name = "astroeyes-sdk"
+version = "0.0.3"
+edition = "2021"
+description = "SDK client for the astroeyes astronomical image processing library"
+
+[dependencies]
+astroeyes = { path = ".." }
+chrono = { version = "0.4", features = ["serde"] }
+reqwest = { version = "0.13.0", features = ["stream"] }
+tokio = { version = "1", features = ["full"] }
+image = "0.25"
