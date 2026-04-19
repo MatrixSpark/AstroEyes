@@ -8,7 +8,7 @@ use tower_http::cors::CorsLayer;
 use crate::config::Config;
 
 const HOMEPAGE_HTML: &str = include_str!("../AstroEyes/Homepage.html");
-const EMERLINC_HTML: &str = include_str!("../designCband/eMerlinC.html");
+const EMERLINC_HTML: &str = include_str!("../designCband/designC.html");
 const SPARAMS_JSON: &str = include_str!("../rx_eMerlin_C_sparams.json");
 
 /// Build the Axum router with a health endpoint and tabbed UI.
